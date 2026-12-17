@@ -18,21 +18,12 @@ local function isAlly(p)
     return LocalPlayer.Team ~= nil and p.Team == LocalPlayer.Team
 end
 
--- GUI protegida, fuera de PlayerGui si el ejecutor lo permite
-local function getProtectedParent()
-    local ok, hui = pcall(function()
-        if gethui then return gethui() end
-        return nil
-    end)
-    if ok and hui then return hui end
-    local ok2, cg = pcall(function()
-        return game:GetService("CoreGui")
-    end)
-    if ok2 and cg then return cg end
-    return LocalPlayer:WaitForChild("PlayerGui")
+-- GUI: intenta gethui, luego CoreGui, y si no puede cae a PlayerGui
+local function tryParent(g, parent)
+    if not parent then return false end
+    local ok = pcall(function() g.Parent = parent end)
+    return ok and g.Parent == parent
 end
-
-local protectedParent = getProtectedParent()
 
 local function newScreen(order)
     local g = Instance.new("ScreenGui")
@@ -40,7 +31,24 @@ local function newScreen(order)
     g.ResetOnSpawn = false
     g.IgnoreGuiInset = true
     g.DisplayOrder = order
-    g.Parent = protectedParent
+
+    local parents = {}
+    pcall(function()
+        if gethui then
+            local h = gethui()
+            if h then table.insert(parents, h) end
+        end
+    end)
+    pcall(function()
+        local cg = game:GetService("CoreGui")
+        if cg then table.insert(parents, cg) end
+    end)
+    table.insert(parents, LocalPlayer:WaitForChild("PlayerGui"))
+
+    for _, p in ipairs(parents) do
+        if tryParent(g, p) then break end
+    end
+
     pcall(function()
         if syn and syn.protect_gui then syn.protect_gui(g)
         elseif protect_gui then protect_gui(g) end
