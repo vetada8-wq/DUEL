@@ -54,7 +54,9 @@ local uiGui = newScreen(2)
 -- ============================================================
 -- ESP 100% Drawing (externo a Roblox, invisible para el juego)
 -- ============================================================
-local hasDrawing = (typeof ~= nil and typeof(Drawing) == "table") or type(Drawing) == "table"
+local hasDrawing = pcall(function()
+    return type(Drawing.new) == "function"
+end)
 local espObjs = {}
 
 local function clearEsp(p)
@@ -148,8 +150,6 @@ local function updateEsp()
                 if head and r then
                     local hpos, hvis = cam:WorldToViewportPoint(head.Position + Vector3.new(0, 0.9, 0))
                     local fpos, fvis = cam:WorldToViewportPoint(r.Position - Vector3.new(0, 2.8, 0))
-                    local topLeft, topVis = cam:WorldToViewportPoint(head.Position + Vector3.new(0, 1.1, 0))
-                    local _, bVis = cam:WorldToViewportPoint(r.Position - Vector3.new(0, 3.0, 0))
                     local dist = (r.Position - localPos).Magnitude
                     if hvis and fvis and hpos.Z > 0 and fpos.Z > 0 then
                         local h = math.max(math.abs(fpos.Y - hpos.Y), 24)
@@ -303,7 +303,11 @@ local function stroke(o, col, th, grad)
     if grad then
         s.Color = Color3.new(1, 1, 1)
         local g = Instance.new("UIGradient")
-        g.Color = ColorSequence.new(grad)
+        if typeof(grad) == "ColorSequence" then
+            g.Color = grad
+        elseif type(grad) == "table" and grad[1] then
+            g.Color = ColorSequence.new(grad)
+        end
         g.Rotation = 45
         g.Parent = s
     end
